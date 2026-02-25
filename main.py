@@ -473,33 +473,33 @@ class SiVadexApp:
         self.get_active_status_var().set(f"Batal merah: {len(selected)} baris.")
 
     def save_to_original(self):
-        if not self.file_path: 
-            messagebox.showwarning("Peringatan", "Load Excel terlebih dahulu.")
-            return
-        active_status = self.get_active_status_var()
-        try:
-            active_status.set("Menyimpan ke Excel...")
-            wb = load_workbook(self.file_path)
-            ws = wb.active
-            red_font = Font(color="FF0000")
-            black_font = Font(color="000000")
-            
-            for row_idx in self.rows_to_color:
-                ws.cell(row=row_idx, column=1).font = red_font
-                ws.cell(row=row_idx, column=2).font = red_font
-                ws.cell(row=row_idx, column=3).font = red_font
+            if not self.file_path or self.df is None: 
+                messagebox.showwarning("Peringatan", "Load Excel terlebih dahulu.")
+                return
+            active_status = self.get_active_status_var()
+            try:
+                active_status.set("Menyimpan ke Excel...")
+                wb = load_workbook(self.file_path)
+                ws = wb.active
+                red_font = Font(color="FF0000")
+                black_font = Font(color="000000")
                 
-            for row_idx in self.rows_to_uncolor:
-                ws.cell(row=row_idx, column=1).font = black_font
-                ws.cell(row=row_idx, column=2).font = black_font
-                ws.cell(row=row_idx, column=3).font = black_font
-                
-            wb.save(self.file_path)
-            active_status.set("Perubahan tersimpan.")
-            messagebox.showinfo("Selesai", f"Berhasil disimpan ke: {os.path.basename(self.file_path)}.\nTotal baris ditandai merah: {len(self.rows_to_color)}")
-            self.rows_to_uncolor.clear()
-        except Exception as e:
-            messagebox.showerror("Error", f"Gagal menyimpan! Pastikan file '{os.path.basename(self.file_path)}' tidak sedang dibuka di Excel.")
+                for row_idx in self.rows_to_color:
+                    ws.cell(row=row_idx, column=1).font = red_font
+                    ws.cell(row=row_idx, column=2).font = red_font
+                    ws.cell(row=row_idx, column=3).font = red_font
+                    
+                for row_idx in self.rows_to_uncolor:
+                    ws.cell(row=row_idx, column=1).font = black_font
+                    ws.cell(row=row_idx, column=2).font = black_font
+                    ws.cell(row=row_idx, column=3).font = black_font
+                    
+                wb.save(self.file_path)
+                active_status.set("Perubahan tersimpan.")
+                messagebox.showinfo("Selesai", f"Berhasil disimpan ke: {os.path.basename(self.file_path)}.\nTotal baris ditandai merah: {len(self.rows_to_color)}")
+                self.rows_to_uncolor.clear()
+            except Exception as e:
+                messagebox.showerror("Error", f"Gagal menyimpan! Pastikan file '{os.path.basename(self.file_path)}' tidak sedang dibuka di Excel.")
 
 if __name__ == "__main__":
     root = tk.Tk()
