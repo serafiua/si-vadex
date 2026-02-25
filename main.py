@@ -24,7 +24,6 @@ class SiVadexApp:
         self.fuzzy_loc_results = []
         self.owner_dup_results = []
         
-        # ----------- UI Layout Utama (Top Bar) -----------
         self.frame_top = tk.Frame(root, padx=10, pady=10)
         self.frame_top.pack(fill="x")
 
@@ -39,7 +38,6 @@ class SiVadexApp:
 
         tk.Button(self.frame_top, text="Simpan Perubahan", command=self.save_to_original, bg="#2ecc71", fg="white", width=18, font=("Arial", 9, "bold")).pack(side="right")
 
-        # Global status vars
         self.status_search = tk.StringVar(value="Load Excel terlebih dahulu.")
         self.status_name = tk.StringVar(value="Load Excel terlebih dahulu.")
         self.status_loc = tk.StringVar(value="Load Excel terlebih dahulu.")
@@ -51,7 +49,6 @@ class SiVadexApp:
         self.context_menu = tk.Menu(self.root, tearoff=0)
         self.context_menu.add_command(label="Copy Selected Row(s)", command=self.copy_selection)
 
-        # ----------- Tab Setup -----------
         self.tab_search = tk.Frame(self.notebook)
         self.notebook.add(self.tab_search, text="Pencarian Utama")
         self.setup_search_tab()
@@ -113,7 +110,6 @@ class SiVadexApp:
         if tab_index == 3: return self.status_owner
         return self.status_search
 
-    # ----------- Tab Pencarian Utama -----------
     def setup_search_tab(self):
         tk.Label(self.tab_search, text="Cari Nama atau Alamat Usaha:").pack(pady=(10, 0))
         self.search_var = tk.StringVar()
@@ -125,7 +121,6 @@ class SiVadexApp:
         self.tree.pack(pady=5, fill="both", expand=True)
         self.setup_color_buttons(self.tab_search, lambda: self.tree)
 
-    # ----------- Tab Duplikat Nama Usaha -----------
     def setup_name_fuzzy_tab(self):
         header_container = tk.Frame(self.tab_name_fuzzy)
         header_container.pack(fill='x', padx=10, pady=10)
@@ -149,7 +144,6 @@ class SiVadexApp:
         self.tree_name_fuzzy.pack(pady=5, fill="both", expand=True)
         self.setup_color_buttons(self.tab_name_fuzzy, lambda: self.tree_name_fuzzy)
 
-    # ----------- Tab Duplikat Alamat -----------
     def setup_location_tab(self):
         header_container = tk.Frame(self.tab_loc)
         header_container.pack(fill='x', padx=10, pady=10)
@@ -173,7 +167,6 @@ class SiVadexApp:
         self.tree_loc.pack(pady=5, fill="both", expand=True)
         self.setup_color_buttons(self.tab_loc, lambda: self.tree_loc)
 
-    # ----------- Tab Duplikat Pemilik -----------
     def setup_duplicate_tab(self):
         header_container = tk.Frame(self.tab_dup)
         header_container.pack(fill='x', padx=10, pady=10)
@@ -219,9 +212,9 @@ class SiVadexApp:
             if filter_type == "nama_usaha":
                 display_list = [r for r in results_list if query in str(r[3]).lower()]
             elif filter_type == "alamat_usaha":
-                display_list = [r for r in results_list if query in str(r[3]).lower()] # r[3] di tab loc adalah alamat
+                display_list = [r for r in results_list if query in str(r[3]).lower()]
             elif filter_type == "pemilik":
-                display_list = [r for r in results_list if query in str(r[2]).lower()] # r[2] di tab dup adalah pemilik
+                display_list = [r for r in results_list if query in str(r[2]).lower()]
             else:
                 display_list = [r for r in results_list if any(query in str(val).lower() for val in r)]
         
@@ -473,33 +466,33 @@ class SiVadexApp:
         self.get_active_status_var().set(f"Batal merah: {len(selected)} baris.")
 
     def save_to_original(self):
-            if not self.file_path or self.df is None: 
-                messagebox.showwarning("Peringatan", "Load Excel terlebih dahulu.")
-                return
-            active_status = self.get_active_status_var()
-            try:
-                active_status.set("Menyimpan ke Excel...")
-                wb = load_workbook(self.file_path)
-                ws = wb.active
-                red_font = Font(color="FF0000")
-                black_font = Font(color="000000")
+        if not self.file_path or self.df is None: 
+            messagebox.showwarning("Peringatan", "Load Excel terlebih dahulu.")
+            return
+        active_status = self.get_active_status_var()
+        try:
+            active_status.set("Menyimpan ke Excel...")
+            wb = load_workbook(self.file_path)
+            ws = wb.active
+            red_font = Font(color="FF0000")
+            black_font = Font(color="000000")
+            
+            for row_idx in self.rows_to_color:
+                ws.cell(row=row_idx, column=1).font = red_font
+                ws.cell(row=row_idx, column=2).font = red_font
+                ws.cell(row=row_idx, column=3).font = red_font
                 
-                for row_idx in self.rows_to_color:
-                    ws.cell(row=row_idx, column=1).font = red_font
-                    ws.cell(row=row_idx, column=2).font = red_font
-                    ws.cell(row=row_idx, column=3).font = red_font
-                    
-                for row_idx in self.rows_to_uncolor:
-                    ws.cell(row=row_idx, column=1).font = black_font
-                    ws.cell(row=row_idx, column=2).font = black_font
-                    ws.cell(row=row_idx, column=3).font = black_font
-                    
-                wb.save(self.file_path)
-                active_status.set("Perubahan tersimpan.")
-                messagebox.showinfo("Selesai", f"Berhasil disimpan ke: {os.path.basename(self.file_path)}.\nTotal baris ditandai merah: {len(self.rows_to_color)}")
-                self.rows_to_uncolor.clear()
-            except Exception as e:
-                messagebox.showerror("Error", f"Gagal menyimpan! Pastikan file '{os.path.basename(self.file_path)}' tidak sedang dibuka di Excel.")
+            for row_idx in self.rows_to_uncolor:
+                ws.cell(row=row_idx, column=1).font = black_font
+                ws.cell(row=row_idx, column=2).font = black_font
+                ws.cell(row=row_idx, column=3).font = black_font
+                
+            wb.save(self.file_path)
+            active_status.set("Perubahan tersimpan.")
+            messagebox.showinfo("Selesai", f"Berhasil disimpan ke: {os.path.basename(self.file_path)}.\nTotal baris ditandai merah: {len(self.rows_to_color)}")
+            self.rows_to_uncolor.clear()
+        except Exception as e:
+            messagebox.showerror("Error", f"Gagal menyimpan! Pastikan file '{os.path.basename(self.file_path)}' tidak sedang dibuka di Excel.")
 
 if __name__ == "__main__":
     root = tk.Tk()
