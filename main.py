@@ -20,7 +20,6 @@ class SiVadexApp:
         self.rows_to_uncolor = set() 
         self.current_tree = None
         
-        # Cache untuk hasil agar filter bisa bekerja cepat
         self.fuzzy_name_results = []
         self.fuzzy_loc_results = []
         self.owner_dup_results = []
@@ -138,9 +137,9 @@ class SiVadexApp:
         tk.Button(frame_top, text="Cari Nama Mirip", command=lambda: self.start_fuzzy_thread('nama_usaha', self.tree_name_fuzzy, self.threshold_name_var, self.status_name), bg="#3498db", fg="white", width=15).grid(row=0, column=2, padx=10)
         search_sub_frame = tk.Frame(header_container)
         search_sub_frame.pack(side='right')
-        tk.Label(search_sub_frame, text="Cari Hasil:").pack(side="left", padx=5)
+        tk.Label(search_sub_frame, text="Cari Hasil (Nama Usaha):").pack(side="left", padx=5)
         self.filter_name_var = tk.StringVar()
-        self.filter_name_var.trace_add("write", lambda *a: self.apply_filter(self.tree_name_fuzzy, self.fuzzy_name_results, self.filter_name_var.get(), self.status_name))
+        self.filter_name_var.trace_add("write", lambda *a: self.apply_filter(self.tree_name_fuzzy, self.fuzzy_name_results, self.filter_name_var.get(), self.status_name, "nama_usaha"))
         tk.Entry(search_sub_frame, textvariable=self.filter_name_var, width=25).pack(side="left", padx=5)
         self.create_status_bar_ui(self.tab_name_fuzzy, self.status_name)
         cols = ("baris", "idsbr", "skor_mirip", "nama_usaha", "alamat_usaha", "nmdesa", "nmkec")
@@ -162,9 +161,9 @@ class SiVadexApp:
         tk.Button(frame_top, text="Cari Alamat Mirip", command=lambda: self.start_fuzzy_thread('alamat_usaha', self.tree_loc, self.threshold_loc_var, self.status_loc), bg="#3498db", fg="white", width=15).grid(row=0, column=2, padx=10)
         search_sub_frame = tk.Frame(header_container)
         search_sub_frame.pack(side='right')
-        tk.Label(search_sub_frame, text="Cari Hasil:").pack(side="left", padx=5)
+        tk.Label(search_sub_frame, text="Cari Hasil (Alamat Usaha):").pack(side="left", padx=5)
         self.filter_loc_var = tk.StringVar()
-        self.filter_loc_var.trace_add("write", lambda *a: self.apply_filter(self.tree_loc, self.fuzzy_loc_results, self.filter_loc_var.get(), self.status_loc))
+        self.filter_loc_var.trace_add("write", lambda *a: self.apply_filter(self.tree_loc, self.fuzzy_loc_results, self.filter_loc_var.get(), self.status_loc, "alamat_usaha"))
         tk.Entry(search_sub_frame, textvariable=self.filter_loc_var, width=25).pack(side="left", padx=5)
         self.create_status_bar_ui(self.tab_loc, self.status_loc)
         cols = ("baris", "idsbr", "skor_mirip", "alamat_usaha", "nama_usaha", "nmdesa", "nmkec")
@@ -183,9 +182,9 @@ class SiVadexApp:
         tk.Button(frame_top, text="Cari Nama Pemilik Duplikat", command=self.find_duplicates, bg="#3498db", fg="white", width=25, font=("Arial", 9, "bold")).grid(row=0, column=0, padx=5)
         search_sub_frame = tk.Frame(header_container)
         search_sub_frame.pack(side='right')
-        tk.Label(search_sub_frame, text="Cari Hasil:").pack(side="left", padx=5)
+        tk.Label(search_sub_frame, text="Cari Hasil (Pemilik Usaha):").pack(side="left", padx=5)
         self.filter_owner_var = tk.StringVar()
-        self.filter_owner_var.trace_add("write", lambda *a: self.apply_filter(self.tree_dup, self.owner_dup_results, self.filter_owner_var.get(), self.status_owner))
+        self.filter_owner_var.trace_add("write", lambda *a: self.apply_filter(self.tree_dup, self.owner_dup_results, self.filter_owner_var.get(), self.status_owner, "pemilik"))
         tk.Entry(search_sub_frame, textvariable=self.filter_owner_var, width=25).pack(side="left", padx=5)
         self.create_status_bar_ui(self.tab_dup, self.status_owner)
         cols = ("baris", "idsbr", "pemilik", "nama_usaha", "alamat_usaha", "nmdesa", "nmkec")
@@ -210,14 +209,21 @@ class SiVadexApp:
         b_str = str(b).lower().strip()
         return fuzz.token_set_ratio(a_str, b_str) / 100.0
 
-    def apply_filter(self, tree_widget, results_list, query, status_var):
+    def apply_filter(self, tree_widget, results_list, query, status_var, filter_type=None):
         for item in tree_widget.get_children(): tree_widget.delete(item)
         query = query.lower().strip()
         
         if not query:
             display_list = results_list
         else:
-            display_list = [r for r in results_list if any(query in str(val).lower() for val in r)]
+            if filter_type == "nama_usaha":
+                display_list = [r for r in results_list if query in str(r[3]).lower()]
+            elif filter_type == "alamat_usaha":
+                display_list = [r for r in results_list if query in str(r[3]).lower()] # r[3] di tab loc adalah alamat
+            elif filter_type == "pemilik":
+                display_list = [r for r in results_list if query in str(r[2]).lower()] # r[2] di tab dup adalah pemilik
+            else:
+                display_list = [r for r in results_list if any(query in str(val).lower() for val in r)]
         
         current_bg_tag = 'group_1'
         for item in display_list:
@@ -355,10 +361,21 @@ class SiVadexApp:
         self.file_path = filedialog.askopenfilename(filetypes=[("Excel files", "*.xlsx *.xls")])
         if self.file_path:
             try:
+                temp_df = pd.read_excel(self.file_path)
+                
+                required_cols = ['idsbr', 'nama_usaha', 'alamat_usaha', 'nmdesa', 'nmkec']
+                missing_cols = [col for col in required_cols if col not in temp_df.columns]
+                
+                if missing_cols:
+                    error_msg = f"Format Excel tidak sesuai!\nKolom berikut tidak ditemukan: {', '.join(missing_cols)}"
+                    messagebox.showerror("Format Error", error_msg)
+                    self.file_name_var.set("Format file tidak valid")
+                    return 
+
                 self.file_name_var.set(os.path.basename(self.file_path))
-                self.df = pd.read_excel(self.file_path)
-                for col in ['idsbr', 'nama_usaha', 'alamat_usaha', 'nmdesa', 'nmkec']:
-                    if col not in self.df.columns: self.df[col] = ""
+                self.df = temp_df
+                
+                for col in required_cols:
                     self.df[col] = self.df[col].fillna("").astype(str)
 
                 self.rows_to_color.clear()
@@ -408,10 +425,9 @@ class SiVadexApp:
             return
 
         for item in self.tree.get_children(): self.tree.delete(item)
+        
         mask = self.df['nama_usaha'].str.contains(query, case=False, na=False) | \
-               self.df['alamat_usaha'].str.contains(query, case=False, na=False) | \
-               self.df['nmdesa'].str.contains(query, case=False, na=False) | \
-               self.df['idsbr'].str.contains(query, case=False, na=False)
+               self.df['alamat_usaha'].str.contains(query, case=False, na=False)
         
         res = self.df[mask]
         for i, (idx, row) in enumerate(res.iterrows()):
